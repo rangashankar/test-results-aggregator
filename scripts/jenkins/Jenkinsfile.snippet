@@ -1,0 +1,27 @@
+def apiUrl = 'http://your-host:8080'
+def apiKey = credentials('test-results-api-key')
+def junitDir = 'build/test-results/test'
+
+def envName = 'stage'
+def stageName = 'integration'
+
+def pipelineId = 'regression-pipeline'
+
+def payloadFile = 'test-results-payload.json'
+
+pipeline {
+  agent any
+  stages {
+    stage('Test') {
+      steps {
+        sh './gradlew test'
+      }
+      post {
+        always {
+          sh """groovy scripts/jenkins/ingest.groovy ${junitDir} ${apiUrl} ${apiKey} ${envName} ${stageName} ${pipelineId} ${env.JOB_NAME} ${env.BUILD_NUMBER}"""
+          sh """./scripts/jenkins/post-results.sh ${apiUrl} ${apiKey} ${payloadFile}"""
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+app:
+  dynamodb:
+    region: us-east-1
+    endpoint: ""
+    testRunsTable: test_runs
+    testResultsTable: test_results
+    aggregatesTable: test_aggregates
+  s3:
+    region: us-east-1
+    bucket: test-results-raw
+    prefix: runs/
+    endpoint: ""
+  security:
+    apiKey: ""
+    header: X-API-Key
+
+logging:
+  level:
+    root: INFO

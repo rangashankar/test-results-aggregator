@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test Results Aggregator</title>
+  <style>
+    :root {
+      --bg: #0f1a1f;
+      --panel: #14242b;
+      --accent: #f4b860;
+      --text: #f5f5f0;
+      --muted: #9fb0b7;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 20% 10%, #1c3440, var(--bg));
+      color: var(--text);
+    }
+
+    header {
+      padding: 24px 32px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: 0.6px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      padding: 24px 32px 40px;
+    }
+
+    section {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0e171b;
+      color: var(--text);
+    }
+
+    button {
+      margin-top: 14px;
+      background: var(--accent);
+      color: #222;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    pre {
+      background: #0b1216;
+      padding: 10px;
+      border-radius: 8px;
+      max-height: 280px;
+      overflow: auto;
+      font-size: 12px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Test Results Aggregator</h1>
+    <div class="muted">Local UI stub for trends and flaky test queries.</div>
+  </header>
+  <main>
+    <section>
+      <h2>Run Trends</h2>
+      <label>API Key (optional)</label>
+      <input id="trend-key" placeholder="X-API-Key" />
+      <label>Environment</label>
+      <input id="trend-env" value="stage" />
+      <label>Stage</label>
+      <input id="trend-stage" value="integration" />
+      <label>Period</label>
+      <select id="trend-period">
+        <option value="DAY">DAY</option>
+        <option value="WEEK">WEEK</option>
+        <option value="MONTH">MONTH</option>
+      </select>
+      <label>Count</label>
+      <input id="trend-count" type="number" value="14" />
+      <button id="trend-btn">Load Trends</button>
+      <pre id="trend-output">[]</pre>
+    </section>
+
+    <section>
+      <h2>Flaky Tests</h2>
+      <label>API Key (optional)</label>
+      <input id="flaky-key" placeholder="X-API-Key" />
+      <label>Environment (optional)</label>
+      <input id="flaky-env" placeholder="stage" />
+      <label>Stage (optional)</label>
+      <input id="flaky-stage" placeholder="integration" />
+      <label>Period</label>
+      <select id="flaky-period">
+        <option value="DAY">DAY</option>
+        <option value="WEEK">WEEK</option>
+        <option value="MONTH">MONTH</option>
+      </select>
+      <label>Count</label>
+      <input id="flaky-count" type="number" value="30" />
+      <label>Min Runs</label>
+      <input id="flaky-min-runs" type="number" value="10" />
+      <label>Fail Rate Range</label>
+      <input id="flaky-min-rate" type="number" step="0.01" value="0.05" />
+      <input id="flaky-max-rate" type="number" step="0.01" value="0.5" />
+      <button id="flaky-btn">Find Flaky</button>
+      <pre id="flaky-output">[]</pre>
+    </section>
+  </main>
+
+  <script>
+    const trendBtn = document.getElementById("trend-btn");
+    const trendOutput = document.getElementById("trend-output");
+
+    trendBtn.addEventListener("click", async () => {
+      const apiKey = document.getElementById("trend-key").value;
+      const env = document.getElementById("trend-env").value;
+      const stage = document.getElementById("trend-stage").value;
+      const period = document.getElementById("trend-period").value;
+      const count = document.getElementById("trend-count").value;
+      const url = `/api/trends?period=${period}&count=${count}&environment=${encodeURIComponent(env)}&stage=${encodeURIComponent(stage)}`;
+      const response = await fetch(url, {
+        headers: apiKey ? { "X-API-Key": apiKey } : {}
+      });
+      trendOutput.textContent = JSON.stringify(await response.json(), null, 2);
+    });
+
+    const flakyBtn = document.getElementById("flaky-btn");
+    const flakyOutput = document.getElementById("flaky-output");
+
+    flakyBtn.addEventListener("click", async () => {
+      const apiKey = document.getElementById("flaky-key").value;
+      const env = document.getElementById("flaky-env").value;
+      const stage = document.getElementById("flaky-stage").value;
+      const period = document.getElementById("flaky-period").value;
+      const count = document.getElementById("flaky-count").value;
+      const minRuns = document.getElementById("flaky-min-runs").value;
+      const minRate = document.getElementById("flaky-min-rate").value;
+      const maxRate = document.getElementById("flaky-max-rate").value;
+
+      const params = new URLSearchParams({
+        period,
+        count,
+        minRuns,
+        minFailRate: minRate,
+        maxFailRate: maxRate
+      });
+
+      if (env && stage) {
+        params.append("environment", env);
+        params.append("stage", stage);
+      }
+
+      const response = await fetch(`/api/flaky?${params.toString()}`, {
+        headers: apiKey ? { "X-API-Key": apiKey } : {}
+      });
+      flakyOutput.textContent = JSON.stringify(await response.json(), null, 2);
+    });
+  </script>
+</body>
+</html>
